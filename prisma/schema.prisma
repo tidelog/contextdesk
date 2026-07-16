@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,230 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum MeetingStatus {
+  DRAFT
+  PROCESSING
+  READY
+  ARCHIVED
+}
+
+enum ActionItemStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum ChatMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AiGenerationType {
+  MEETING_STRUCTURE
+  MEETING_REGENERATION
+  MEETING_CHAT
+}
+
+enum AiGenerationStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  meetings      Meeting[]
+  chatMessages  ChatMessage[]
+  aiGenerations AiGeneration[]
+
+  @@index([createdAt])
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, token])
+  @@index([expires])
+}
+
+model Meeting {
+  id            String          @id @default(cuid())
+  userId        String
+  title         String          @db.VarChar(200)
+  status        MeetingStatus   @default(DRAFT)
+  occurredAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content       MeetingContent?
+  actionItems   ActionItem[]
+  decisions     Decision[]
+  questions     Question[]
+  chatMessages  ChatMessage[]
+  shareLinks    ShareLink[]
+  aiGenerations AiGeneration[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, status])
+  @@index([occurredAt])
+}
+
+model MeetingContent {
+  id              String   @id @default(cuid())
+  meetingId       String   @unique
+  rawNotes        String   @db.Text
+  summary         String   @default("") @db.Text
+  editableContent String   @default("") @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  meeting         Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model ActionItem {
+  id          String           @id @default(cuid())
+  meetingId   String
+  title       String           @db.VarChar(300)
+  description String?          @db.Text
+  status      ActionItemStatus @default(TODO)
+  assignee    String?          @db.VarChar(200)
+  dueDate     DateTime?
+  position    Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  meeting     Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, position])
+  @@index([meetingId, status])
+  @@index([dueDate])
+}
+
+model Decision {
+  id        String   @id @default(cuid())
+  meetingId String
+  content   String   @db.Text
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, position])
+}
+
+model Question {
+  id         String   @id @default(cuid())
+  meetingId  String
+  content    String   @db.Text
+  isResolved Boolean  @default(false)
+  position   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  meeting    Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, position])
+  @@index([meetingId, isResolved])
+}
+
+model ChatMessage {
+  id        String          @id @default(cuid())
+  meetingId String
+  userId    String
+  role      ChatMessageRole
+  content   String          @db.Text
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  meeting   Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model ShareLink {
+  id             String    @id @default(cuid())
+  meetingId      String
+  tokenHash      String    @unique @db.Char(64)
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  lastAccessedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  meeting        Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+  @@index([expiresAt])
+  @@index([revokedAt])
+}
+
+model AiGeneration {
+  id                String             @id @default(cuid())
+  meetingId         String
+  userId            String
+  model             String             @db.VarChar(120)
+  type              AiGenerationType
+  status            AiGenerationStatus @default(PENDING)
+  latencyMs         Int?
+  inputTokens       Int?
+  outputTokens      Int?
+  totalTokens       Int?
+  providerRequestId String?            @db.VarChar(255)
+  errorCode         String?            @db.VarChar(120)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  meeting           Meeting            @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([type, createdAt])
 }
