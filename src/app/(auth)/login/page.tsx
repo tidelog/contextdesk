@@ -5,8 +5,41 @@ import { LogoMark } from "@/components/layout/logo-mark";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoginForm } from "@/features/auth/components/login-form";
 
-export default async function LoginPage() {
-  const session = await auth();
+type LoginPageProps = {
+  searchParams: Promise<{
+    redirectTo?: string | string[];
+  }>;
+};
+
+function getRequestedPath(
+  value: string | string[] | undefined,
+): string {
+  if (typeof value !== "string") {
+    return "/dashboard";
+  }
+
+  const path = value.trim();
+
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\")
+  ) {
+    return "/dashboard";
+  }
+
+  return path;
+}
+
+export default async function LoginPage({
+  searchParams,
+}: LoginPageProps) {
+  const [session, params] = await Promise.all([
+    auth(),
+    searchParams,
+  ]);
+
+  const redirectTo = getRequestedPath(params.redirectTo);
 
   if (session?.user) {
     redirect("/dashboard");
@@ -27,7 +60,7 @@ export default async function LoginPage() {
 
         <Card>
           <CardContent className="p-6">
-            <LoginForm />
+            <LoginForm redirectTo={redirectTo} />
           </CardContent>
         </Card>
       </div>

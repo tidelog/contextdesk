@@ -10,7 +10,13 @@ import {
   loginAction,
 } from "@/features/auth/server/actions";
 
-export function LoginForm() {
+type LoginFormProps = {
+  redirectTo?: string;
+};
+
+export function LoginForm({
+  redirectTo = "/dashboard",
+}: LoginFormProps) {
   const [state, formAction, pending] = useActionState(
     loginAction,
     initialLoginActionState,
@@ -18,6 +24,11 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <input
+        type="hidden"
+        name="redirectTo"
+        value={redirectTo}
+      />
       <div className="space-y-2">
         <label htmlFor="email" className="text-sm font-medium">
           Email
