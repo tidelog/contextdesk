@@ -3,7 +3,10 @@
 import { AuthError } from "next-auth";
 
 import { signIn } from "@/auth";
-import { signupSchema } from "@/features/auth/schemas/credentials";
+import {
+  loginSchema,
+  signupSchema,
+} from "@/features/auth/schemas/credentials";
 import { hashPassword } from "@/features/auth/server/password";
 import { db } from "@/lib/db";
 
@@ -89,4 +92,74 @@ export async function signupAction(
   }
 
   return initialSignupActionState;
+}
+
+export type LoginActionState = {
+  status: "idle" | "error";
+  message?: string;
+  fieldErrors?: {
+    email?: string[];
+    password?: string[];
+  };
+};
+
+export const initialLoginActionState: LoginActionState = {
+  status: "idle",
+};
+
+function getSafeRedirectPath(value: FormDataEntryValue | null): string {
+  if (typeof value !== "string") {
+    return "/dashboard";
+  }
+
+  const path = value.trim();
+
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\")
+  ) {
+    return "/dashboard";
+  }
+
+  return path;
+}
+
+export async function loginAction(
+  _previousState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Check the highlighted fields and try again.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const redirectTo = getSafeRedirectPath(formData.get("redirectTo"));
+
+  try {
+    await signIn("credentials", {
+      email: parsed.data.email,
+      password: parsed.data.password,
+      redirectTo,
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return {
+        status: "error",
+        message: "The email or password is incorrect.",
+      };
+    }
+
+    throw error;
+  }
+
+  return initialLoginActionState;
 }
