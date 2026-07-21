@@ -25,3 +25,65 @@ export async function listMeetingsForUser(userId: string) {
     },
   });
 }
+
+export async function findMeetingForUser(
+  meetingId: string,
+  userId: string,
+) {
+  return db.meeting.findFirst({
+    where: {
+      id: meetingId,
+      userId,
+    },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      occurredAt: true,
+      createdAt: true,
+      updatedAt: true,
+      content: {
+        select: {
+          rawNotes: true,
+          summary: true,
+          editableContent: true,
+        },
+      },
+      actionItems: {
+        orderBy: {
+          position: "asc",
+        },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          status: true,
+          assignee: true,
+          dueDate: true,
+          position: true,
+        },
+      },
+      decisions: {
+        orderBy: {
+          position: "asc",
+        },
+        select: {
+          id: true,
+          content: true,
+          position: true,
+        },
+      },
+      questions: {
+        orderBy: {
+          position: "asc",
+        },
+        select: {
+          id: true,
+          content: true,
+          isResolved: true,
+          position: true,
+        },
+      },
+    },
+  });
+}

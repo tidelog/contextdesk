@@ -1,5 +1,9 @@
+import { notFound } from "next/navigation";
+
 import { PageShell } from "@/components/layout/page-shell";
-import { EmptyState } from "@/components/ui/empty-state";
+import { MeetingWorkspace } from "@/features/meetings/components/meeting-workspace";
+import { findMeetingForUser } from "@/features/meetings/server/repository";
+import { getAuthenticatedUserId } from "@/lib/auth/session";
 
 type MeetingPageProps = {
   params: Promise<{
@@ -7,18 +11,26 @@ type MeetingPageProps = {
   }>;
 };
 
-export default async function MeetingPage({ params }: MeetingPageProps) {
+export default async function MeetingPage({
+  params,
+}: MeetingPageProps) {
   const { id } = await params;
+  const authenticatedUserId = await getAuthenticatedUserId();
+  const meeting = await findMeetingForUser(
+    id,
+    authenticatedUserId,
+  );
+
+  if (!meeting) {
+    notFound();
+  }
 
   return (
     <PageShell
-      title="Meeting document"
-      description={`Meeting reference: ${id}`}
+      title={meeting.title}
+      description="Review the source notes and structured meeting record."
     >
-      <EmptyState
-        title="Editable meeting workspace"
-        description="The structured document, actions, decisions, unresolved questions, and contextual chat will live here."
-      />
+      <MeetingWorkspace meeting={meeting} />
     </PageShell>
   );
 }
