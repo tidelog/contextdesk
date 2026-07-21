@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import {
   createMeetingSchema,
+  deleteMeetingSchema,
   updateMeetingSchema,
 } from "@/features/meetings/schemas/meeting";
 import { getAuthenticatedUserId } from "@/lib/auth/session";
@@ -146,4 +147,48 @@ export async function updateMeetingAction(
     status: "success",
     message: "Meeting saved.",
   };
+}
+
+export type DeleteMeetingActionState = {
+  status: "idle" | "error";
+  message?: string;
+};
+
+export const initialDeleteMeetingActionState: DeleteMeetingActionState = {
+  status: "idle",
+};
+
+export async function deleteMeetingAction(
+  _previousState: DeleteMeetingActionState,
+  formData: FormData,
+): Promise<DeleteMeetingActionState> {
+  const parsed = deleteMeetingSchema.safeParse({
+    meetingId: formData.get("meetingId"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Meeting identifier is invalid.",
+    };
+  }
+
+  const authenticatedUserId = await getAuthenticatedUserId();
+
+  const result = await db.meeting.deleteMany({
+    where: {
+      id: parsed.data.meetingId,
+      userId: authenticatedUserId,
+    },
+  });
+
+  if (result.count !== 1) {
+    return {
+      status: "error",
+      message: "Meeting not found.",
+    };
+  }
+
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
 }

@@ -1,6 +1,7 @@
 import { CalendarDays, Clock3 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import {
   Card,
@@ -152,6 +153,21 @@ export function MeetingWorkspace({
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-red-200">
+        <CardHeader>
+          <CardTitle>Danger zone</CardTitle>
+          <CardDescription>
+            Permanently delete this meeting and all associated content.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DeleteMeetingForm
+            meetingId={meeting.id}
+            meetingTitle={meeting.title}
+          />
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

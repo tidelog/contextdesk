@@ -17,14 +17,21 @@ export const createMeetingSchema = z.object({
   rawNotes: rawNotesSchema,
 });
 
+const meetingIdSchema = z
+  .string()
+  .trim()
+  .min(1, "Meeting identifier is required.");
+
 export const updateMeetingSchema = z.object({
-  meetingId: z
-    .string()
-    .trim()
-    .min(1, "Meeting identifier is required."),
+  meetingId: meetingIdSchema,
   title: titleSchema,
   rawNotes: rawNotesSchema,
 });
 
+export const deleteMeetingSchema = z.object({
+  meetingId: meetingIdSchema,
+});
+
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
 export type UpdateMeetingInput = z.infer<typeof updateMeetingSchema>;
+export type DeleteMeetingInput = z.infer<typeof deleteMeetingSchema>;

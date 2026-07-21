@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createMeetingSchema,
+  deleteMeetingSchema,
   updateMeetingSchema,
 } from "@/features/meetings/schemas/meeting";
 
@@ -110,6 +111,32 @@ describe("updateMeetingSchema", () => {
     if (!result.success) {
       expect(result.error.flatten().fieldErrors.title).toBeDefined();
       expect(result.error.flatten().fieldErrors.rawNotes).toBeDefined();
+    }
+  });
+});
+
+describe("deleteMeetingSchema", () => {
+  it("normalizes a valid meeting identifier", () => {
+    expect(
+      deleteMeetingSchema.parse({
+        meetingId: "  meeting_123  ",
+      }),
+    ).toEqual({
+      meetingId: "meeting_123",
+    });
+  });
+
+  it("rejects an empty meeting identifier", () => {
+    const result = deleteMeetingSchema.safeParse({
+      meetingId: "   ",
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.meetingId).toContain(
+        "Meeting identifier is required.",
+      );
     }
   });
 });
