@@ -28,6 +28,23 @@ export const updateMeetingSchema = z.object({
   rawNotes: rawNotesSchema,
 });
 
+
+const summarySchema = z
+  .string()
+  .trim()
+  .max(20_000, "Summary must be no more than 20,000 characters.");
+
+const editableContentSchema = z
+  .string()
+  .trim()
+  .max(100_000, "Structured document must be no more than 100,000 characters.");
+
+export const updateMeetingDocumentSchema = z.object({
+  meetingId: meetingIdSchema,
+  summary: summarySchema,
+  editableContent: editableContentSchema,
+});
+
 export const deleteMeetingSchema = z.object({
   meetingId: meetingIdSchema,
 });
@@ -35,3 +52,6 @@ export const deleteMeetingSchema = z.object({
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
 export type UpdateMeetingInput = z.infer<typeof updateMeetingSchema>;
 export type DeleteMeetingInput = z.infer<typeof deleteMeetingSchema>;
+export type UpdateMeetingDocumentInput = z.infer<
+  typeof updateMeetingDocumentSchema
+>;

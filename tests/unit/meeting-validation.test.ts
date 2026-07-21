@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createMeetingSchema,
   deleteMeetingSchema,
+  updateMeetingDocumentSchema,
   updateMeetingSchema,
 } from "@/features/meetings/schemas/meeting";
 
@@ -137,6 +138,53 @@ describe("deleteMeetingSchema", () => {
       expect(result.error.flatten().fieldErrors.meetingId).toContain(
         "Meeting identifier is required.",
       );
+    }
+  });
+});
+
+describe("updateMeetingDocumentSchema", () => {
+  it("normalizes valid document input", () => {
+    expect(
+      updateMeetingDocumentSchema.parse({
+        meetingId: "  meeting_123  ",
+        summary: "  Concise summary  ",
+        editableContent: "  Complete meeting document  ",
+      }),
+    ).toEqual({
+      meetingId: "meeting_123",
+      summary: "Concise summary",
+      editableContent: "Complete meeting document",
+    });
+  });
+
+  it("allows empty document fields", () => {
+    expect(
+      updateMeetingDocumentSchema.parse({
+        meetingId: "meeting_123",
+        summary: "",
+        editableContent: "",
+      }),
+    ).toEqual({
+      meetingId: "meeting_123",
+      summary: "",
+      editableContent: "",
+    });
+  });
+
+  it("rejects content beyond application limits", () => {
+    const result = updateMeetingDocumentSchema.safeParse({
+      meetingId: "meeting_123",
+      summary: "a".repeat(20_001),
+      editableContent: "a".repeat(100_001),
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.summary).toBeDefined();
+      expect(
+        result.error.flatten().fieldErrors.editableContent,
+      ).toBeDefined();
     }
   });
 });

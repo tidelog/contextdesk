@@ -3,6 +3,7 @@ import { CalendarDays, Clock3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
+import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
 import {
   Card,
   CardContent,
@@ -122,37 +123,23 @@ export function MeetingWorkspace({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Summary</CardTitle>
-            <CardDescription>
-              Structured summary content will appear here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm leading-6 text-muted">
-              {meeting.content?.summary.trim() ||
-                "No summary has been created yet."}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Structured document</CardTitle>
-            <CardDescription>
-              Editable meeting content will appear here.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm leading-6 text-muted">
-              {meeting.content?.editableContent.trim() ||
-                "No structured document has been created yet."}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Meeting document</CardTitle>
+          <CardDescription>
+            Maintain the structured summary and editable meeting record.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MeetingDocumentForm
+            meetingId={meeting.id}
+            initialSummary={meeting.content?.summary ?? ""}
+            initialEditableContent={
+              meeting.content?.editableContent ?? ""
+            }
+          />
+        </CardContent>
+      </Card>
 
       <Card className="border-red-200">
         <CardHeader>

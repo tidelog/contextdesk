@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import {
   createMeetingSchema,
   deleteMeetingSchema,
+  updateMeetingDocumentSchema,
   updateMeetingSchema,
 } from "@/features/meetings/schemas/meeting";
 import { getAuthenticatedUserId } from "@/lib/auth/session";
@@ -146,6 +147,91 @@ export async function updateMeetingAction(
   return {
     status: "success",
     message: "Meeting saved.",
+  };
+}
+
+
+export type UpdateMeetingDocumentActionState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: {
+    meetingId?: string[];
+    summary?: string[];
+    editableContent?: string[];
+  };
+};
+
+export const initialUpdateMeetingDocumentActionState:
+  UpdateMeetingDocumentActionState = {
+    status: "idle",
+  };
+
+export async function updateMeetingDocumentAction(
+  _previousState: UpdateMeetingDocumentActionState,
+  formData: FormData,
+): Promise<UpdateMeetingDocumentActionState> {
+  const parsed = updateMeetingDocumentSchema.safeParse({
+    meetingId: formData.get("meetingId"),
+    summary: formData.get("summary"),
+    editableContent: formData.get("editableContent"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Check the highlighted fields and try again.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const authenticatedUserId = await getAuthenticatedUserId();
+
+  const updated = await db.$transaction(async (transaction) => {
+    const meeting = await transaction.meeting.findFirst({
+      where: {
+        id: parsed.data.meetingId,
+        userId: authenticatedUserId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!meeting) {
+      return false;
+    }
+
+    await transaction.meetingContent.upsert({
+      where: {
+        meetingId: meeting.id,
+      },
+      create: {
+        meetingId: meeting.id,
+        rawNotes: "",
+        summary: parsed.data.summary,
+        editableContent: parsed.data.editableContent,
+      },
+      update: {
+        summary: parsed.data.summary,
+        editableContent: parsed.data.editableContent,
+      },
+    });
+
+    return true;
+  });
+
+  if (!updated) {
+    return {
+      status: "error",
+      message: "Meeting not found.",
+    };
+  }
+
+  revalidatePath(`/meetings/${parsed.data.meetingId}`);
+
+  return {
+    status: "success",
+    message: "Meeting document saved.",
   };
 }
 
