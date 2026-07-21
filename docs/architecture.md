@@ -1,51 +1,350 @@
-# ContextDesk architecture
+# Architecture
 
-## Frontend architecture
+## Purpose
 
-ContextDesk uses the Next.js App Router with React Server Components by default. Route groups separate authenticated application pages from authentication pages without changing public URLs. Client Components are introduced only where browser state or interaction requires them.
+This document defines the current system boundaries, dependency direction, runtime model, and architectural trade-offs for ContextDesk.
 
-Reusable visual primitives live in `src/components/ui`, shared page composition lives in `src/components/layout`, and product-specific UI and logic live in `src/features`.
+It describes implemented behavior. Planned capabilities are identified explicitly.
 
-## Backend architecture
+## System overview
 
-Server-side behavior is organized into three layers:
+ContextDesk is a full-stack Next.js application using the App Router.
 
-1. Entry points such as route handlers and server actions validate transport input and establish request context.
-2. Services coordinate authorization, business rules, database operations, and external APIs.
-3. Repositories contain Prisma queries and persistence-specific mapping.
+The browser is treated as untrusted. Authentication, authorization, persistence, environment secrets, and future AI-provider access remain server-side.
 
-React components do not query Prisma or call OpenAI directly.
+    Browser
+      |
+      v
+    Next.js App Router
+      |-- Server Components
+      |-- Client Components
+      |-- Server Actions
+      |-- Route Handlers
+      |-- Auth.js
+      `-- Route protection
+              |
+              v
+    Application modules
+      |-- validation
+      |-- authentication
+      |-- authorization
+      |-- meeting logic
+      `-- sharing logic
+              |
+              v
+    Prisma ORM
+              |
+              v
+    PostgreSQL
 
-## Database layer
+## Architectural principles
 
-PostgreSQL is the system of record. Prisma owns the schema, generated client, migrations, and typed database access. Database access is restricted to server-only repository and infrastructure modules.
+### Server-first execution
 
-Meeting ownership, document content, generated structures, chat messages, and hashed sharing tokens will be persisted explicitly. Public sharing will use revocable records rather than exposing internal identifiers.
+Server Components are the default rendering model.
 
-## Authentication
+Client Components are introduced only when browser state, interaction, animation, or local form behavior requires them.
 
-Auth.js handles authentication and session management through the Prisma adapter. Protected routes and server operations must verify the authenticated user. Authorization is performed again at the service or repository boundary for every user-owned resource.
+Security-sensitive operations remain server-side:
 
-Authentication proves identity; it does not replace resource-level authorization.
+- password verification
+- session validation
+- ownership checks
+- Prisma queries
+- environment access
+- future AI requests
 
-## AI workflow
+This reduces client-side JavaScript and keeps trusted operations inside the server runtime.
 
-Raw meeting notes are validated before being sent to OpenAI. AI responses use a defined structured schema and are validated before persistence. The original notes remain the source material, while generated summaries, decisions, action items, and unresolved questions remain editable.
+### Thin transport layer
 
-Contextual chat retrieves only meeting data the authenticated user is authorized to access. Public share pages do not expose private chat history or hidden workspace metadata.
+Pages, route handlers, and Server Actions should remain thin.
 
-## Security boundaries
+Their responsibilities are:
 
-- Browser input is untrusted and validated with Zod.
-- Secrets and database credentials remain server-only.
-- Prisma and OpenAI clients are never imported into Client Components.
-- Resource ownership is checked on every private meeting operation.
-- Public share tokens are high-entropy, stored as hashes, and revocable.
-- Public routes return only explicitly shareable fields.
-- Errors exposed to clients avoid leaking secrets, SQL details, or provider responses.
+1. parse input
+2. validate input
+3. establish authenticated context
+4. call application logic
+5. return a safe result or redirect
+
+Business rules should not be embedded in route files or reusable UI components.
+
+### Explicit dependency direction
+
+Dependencies should flow inward:
+
+    UI and routes
+        |
+        v
+    Application behavior
+        |
+        v
+    Domain rules
+        |
+        v
+    Infrastructure
+
+UI may call Server Actions. Server Actions may call services. Services may call repositories. Repositories may call Prisma.
+
+Prisma must never be imported into Client Components.
+
+## Source organization
+
+    src/
+    |-- app/
+    |   |-- (app)/          authenticated routes
+    |   |-- (auth)/         login and registration
+    |   |-- api/            route handlers
+    |   `-- share/          public share routes
+    |-- components/
+    |   |-- layout/         shared composition
+    |   |-- marketing/      public-site components
+    |   `-- ui/             reusable visual primitives
+    |-- features/
+    |   |-- auth/
+    |   |-- dashboard/
+    |   |-- meetings/
+    |   |-- settings/
+    |   `-- sharing/
+    |-- lib/
+    |   |-- auth/
+    |   |-- db/
+    |   |-- env/
+    |   |-- http/
+    |   |-- security/
+    |   `-- validation/
+    `-- types/
+
+Product behavior belongs under `src/features`.
+
+Shared infrastructure belongs under `src/lib`.
+
+## Request lifecycle
+
+Private operations should follow this sequence:
+
+    Request
+      |
+      v
+    Parse input
+      |
+      v
+    Validate with Zod
+      |
+      v
+    Resolve authenticated user
+      |
+      v
+    Authorize resource access
+      |
+      v
+    Execute business rules
+      |
+      v
+    Persist through Prisma
+      |
+      v
+    Return a safe response
+
+Validation prevents malformed input from reaching persistence. Authentication establishes the actor. Authorization prevents cross-user access before a read or mutation occurs.
+
+## Authentication boundary
+
+Auth.js handles credential authentication and session management.
+
+The current implementation uses:
+
+- email and password credentials
+- Argon2id password hashing
+- JWT sessions
+- server-derived user identity
+- route protection through proxy and authenticated layouts
+
+Authentication proves identity. It does not grant access to meetings or other owned resources.
+
+See [`authentication.md`](authentication.md).
+
+## Authorization boundary
+
+Private resources are scoped to the authenticated user.
+
+Meeting access should use an ownership-scoped query:
+
+    meeting.id = requested meeting ID
+    AND
+    meeting.userId = authenticated user ID
+
+This is preferred over loading by ID and checking ownership later.
+
+Authorization failures should not reveal whether another user owns the resource.
+
+Client-submitted user IDs are never trusted.
+
+## Persistence boundary
+
+PostgreSQL is the system of record.
+
+Prisma provides:
+
+- schema definition
+- migrations
+- generated database types
+- typed queries
+- relation mapping
+- transactions
+
+Prisma imports remain server-only.
+
+Database constraints protect structural integrity but do not replace application authorization.
+
+## Meeting aggregate
+
+The meeting is the primary product aggregate.
+
+Related records are separated into explicit models for:
+
+- meeting content
+- action items
+- decisions
+- unresolved questions
+- chat messages
+- share links
+- AI generation metadata
+
+This supports independent editing, ordering, indexing, sharing, and lifecycle control.
+
+The trade-off is additional relations and transaction management. That complexity is accepted because ContextDesk requires structured, editable meeting data rather than one opaque document.
+
+## AI boundary
+
+The OpenAI SDK is installed, but the complete generation workflow is not yet implemented.
+
+The intended flow is:
+
+    Validated meeting notes
+      |
+      v
+    Server-side generation service
+      |
+      v
+    AI provider
+      |
+      v
+    Schema-validated structured output
+      |
+      v
+    Transactional persistence
+
+Provider output must be treated as untrusted input.
+
+Generated summaries, decisions, actions, and questions must be validated before persistence and remain editable by the user.
+
+Provider-specific behavior should remain behind a service boundary so prompts, retries, timeouts, model selection, and provider metadata are centralized.
+
+## Public sharing boundary
+
+Public sharing is designed around opaque, revocable tokens.
+
+The intended flow is:
+
+1. generate a high-entropy token
+2. return the plaintext token once
+3. store only its cryptographic hash
+4. hash presented tokens before lookup
+5. reject expired or revoked links
+6. return an explicit public projection
+
+Public responses must exclude private chat history, provider metadata, ownership internals, authentication records, operational errors, and hidden workspace fields.
+
+## Error handling
+
+Expected failures should return controlled results.
+
+Unexpected failures should be logged server-side without exposing:
+
+- stack traces
+- SQL details
+- password hashes
+- connection strings
+- provider responses
+- environment secrets
+
+Authentication errors should avoid account enumeration. Resource errors should avoid confirming whether another user owns a record.
 
 ## Deployment model
 
-The application is deployed to Vercel. Next.js serves the frontend, server actions, and route handlers. PostgreSQL is provided by a managed production database compatible with Prisma. Environment variables are configured separately for local development, preview deployments, and production.
+The target deployment model is:
 
-GitHub Actions runs linting, type checking, unit tests, integration tests, and Playwright checks before deployment. Prisma migrations are applied through a controlled deployment step rather than automatically during application startup.
+- Vercel for the Next.js application
+- managed PostgreSQL for persistence
+- environment-specific secrets
+- committed Prisma migrations
+- controlled production migration execution
+
+Production migrations should use:
+
+    npx prisma migrate deploy
+
+Development migration commands must not run automatically during production startup.
+
+Continuous integration and production observability remain roadmap items.
+
+## Testing strategy
+
+The current unit suite covers:
+
+- credential validation
+- password hashing and verification
+- malformed password hashes
+- authenticated user extraction
+- authorization failure paths
+
+The intended testing layers are:
+
+1. unit tests for validation and security helpers
+2. integration tests for repositories and services
+3. route and Server Action tests
+4. Playwright tests for critical user journeys
+
+Database-backed tests should include cross-user access failures, not only successful ownership cases.
+
+## Key trade-offs
+
+### Full-stack Next.js
+
+A single application reduces operational overhead and keeps server-rendered UI close to authenticated backend behavior.
+
+The trade-off is framework coupling. Clear feature and infrastructure boundaries are required to prevent Next.js concerns from spreading through the domain.
+
+### JWT sessions
+
+JWT sessions avoid a database lookup for many authenticated requests.
+
+The trade-off is less direct server-side revocation. Database sessions should be reconsidered if the product later requires device management or centralized invalidation.
+
+### Prisma
+
+Prisma provides typed queries and a consistent migration workflow.
+
+The trade-off is reduced access to some PostgreSQL-specific features. Handwritten SQL should be introduced only for measured cases Prisma cannot express efficiently.
+
+### Structured relational data
+
+Actions, decisions, questions, and messages are stored as explicit records rather than one AI-generated JSON object.
+
+The trade-off is more schema complexity. The benefit is independent editing, indexing, ordering, reporting, and ownership control.
+
+## Change discipline
+
+Architectural changes should document:
+
+- the problem being solved
+- the selected boundary
+- rejected alternatives
+- security implications
+- migration impact
+- test coverage
+- compatibility concerns
+
+New abstractions should be introduced only when they protect a real boundary or remove demonstrated duplication.
