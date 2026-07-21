@@ -1,16 +1,30 @@
 import { z } from "zod";
 
+const titleSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a meeting title.")
+  .max(200, "Title must be no more than 200 characters.");
+
+const rawNotesSchema = z
+  .string()
+  .trim()
+  .min(1, "Add meeting notes.")
+  .max(100_000, "Meeting notes must be no more than 100,000 characters.");
+
 export const createMeetingSchema = z.object({
-  title: z
+  title: titleSchema,
+  rawNotes: rawNotesSchema,
+});
+
+export const updateMeetingSchema = z.object({
+  meetingId: z
     .string()
     .trim()
-    .min(1, "Enter a meeting title.")
-    .max(200, "Title must be no more than 200 characters."),
-  rawNotes: z
-    .string()
-    .trim()
-    .min(1, "Add meeting notes.")
-    .max(100_000, "Meeting notes must be no more than 100,000 characters."),
+    .min(1, "Meeting identifier is required."),
+  title: titleSchema,
+  rawNotes: rawNotesSchema,
 });
 
 export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
+export type UpdateMeetingInput = z.infer<typeof updateMeetingSchema>;

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createMeetingSchema } from "@/features/meetings/schemas/meeting";
+import {
+  createMeetingSchema,
+  updateMeetingSchema,
+} from "@/features/meetings/schemas/meeting";
 
 describe("createMeetingSchema", () => {
   it("normalizes valid meeting input", () => {
@@ -61,5 +64,52 @@ describe("createMeetingSchema", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe("updateMeetingSchema", () => {
+  it("normalizes valid update input", () => {
+    const result = updateMeetingSchema.parse({
+      meetingId: "  meeting_123  ",
+      title: "  Updated title  ",
+      rawNotes: "  Updated notes  ",
+    });
+
+    expect(result).toEqual({
+      meetingId: "meeting_123",
+      title: "Updated title",
+      rawNotes: "Updated notes",
+    });
+  });
+
+  it("rejects a missing meeting identifier", () => {
+    const result = updateMeetingSchema.safeParse({
+      meetingId: "   ",
+      title: "Valid title",
+      rawNotes: "Valid notes",
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.meetingId).toContain(
+        "Meeting identifier is required.",
+      );
+    }
+  });
+
+  it("applies the same title and notes limits as creation", () => {
+    const result = updateMeetingSchema.safeParse({
+      meetingId: "meeting_123",
+      title: "a".repeat(201),
+      rawNotes: "a".repeat(100_001),
+    });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.title).toBeDefined();
+      expect(result.error.flatten().fieldErrors.rawNotes).toBeDefined();
+    }
   });
 });

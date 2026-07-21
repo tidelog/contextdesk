@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createMeetingSchema } from "@/features/meetings/schemas/meeting";
+import {
+  createMeetingSchema,
+  updateMeetingSchema,
+} from "@/features/meetings/schemas/meeting";
 import { getAuthenticatedUserId } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 
@@ -56,4 +59,91 @@ export async function createMeetingAction(
 
   revalidatePath("/dashboard");
   redirect(`/meetings/${meeting.id}`);
+}
+
+export type UpdateMeetingActionState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: {
+    meetingId?: string[];
+    title?: string[];
+    rawNotes?: string[];
+  };
+};
+
+export const initialUpdateMeetingActionState: UpdateMeetingActionState = {
+  status: "idle",
+};
+
+export async function updateMeetingAction(
+  _previousState: UpdateMeetingActionState,
+  formData: FormData,
+): Promise<UpdateMeetingActionState> {
+  const parsed = updateMeetingSchema.safeParse({
+    meetingId: formData.get("meetingId"),
+    title: formData.get("title"),
+    rawNotes: formData.get("rawNotes"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Check the highlighted fields and try again.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const authenticatedUserId = await getAuthenticatedUserId();
+
+  const updated = await db.$transaction(async (transaction) => {
+    const meeting = await transaction.meeting.findFirst({
+      where: {
+        id: parsed.data.meetingId,
+        userId: authenticatedUserId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!meeting) {
+      return false;
+    }
+
+    await transaction.meeting.update({
+      where: {
+        id: meeting.id,
+      },
+      data: {
+        title: parsed.data.title,
+        content: {
+          upsert: {
+            create: {
+              rawNotes: parsed.data.rawNotes,
+            },
+            update: {
+              rawNotes: parsed.data.rawNotes,
+            },
+          },
+        },
+      },
+    });
+
+    return true;
+  });
+
+  if (!updated) {
+    return {
+      status: "error",
+      message: "Meeting not found.",
+    };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/meetings/${parsed.data.meetingId}`);
+
+  return {
+    status: "success",
+    message: "Meeting saved.",
+  };
 }

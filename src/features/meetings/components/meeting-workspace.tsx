@@ -1,6 +1,7 @@
-import { CalendarDays, Clock3, FileText } from "lucide-react";
+import { CalendarDays, Clock3 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import {
   Card,
   CardContent,
@@ -105,25 +106,18 @@ export function MeetingWorkspace({
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText aria-hidden="true" className="size-4" />
-            Raw notes
-          </CardTitle>
+          <CardTitle>Meeting details</CardTitle>
           <CardDescription>
-            Original source material for this meeting workspace.
+            Update the title and source notes for this workspace.
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          {rawNotes ? (
-            <div className="whitespace-pre-wrap text-sm leading-7 text-foreground">
-              {rawNotes}
-            </div>
-          ) : (
-            <p className="text-sm text-muted">
-              No source notes are available.
-            </p>
-          )}
+          <EditMeetingForm
+            meetingId={meeting.id}
+            initialTitle={meeting.title}
+            initialRawNotes={rawNotes}
+          />
         </CardContent>
       </Card>
 
