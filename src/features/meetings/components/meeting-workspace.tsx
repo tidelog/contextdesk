@@ -2,6 +2,7 @@ import { CalendarDays, Clock3 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { ActionItemsPanel } from "@/features/meetings/components/action-items-panel";
+import { DecisionsPanel } from "@/features/meetings/components/decisions-panel";
 import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
@@ -173,18 +174,18 @@ export function MeetingWorkspace({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Decisions</CardTitle>
+            <CardDescription>
+              Preserve decisions separately from general meeting notes.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted">
-              {meeting.decisions.length > 0
-                ? `${meeting.decisions.length} decision${
-                    meeting.decisions.length === 1 ? "" : "s"
-                  }`
-                : "No decisions yet."}
-            </p>
+            <DecisionsPanel
+              meetingId={meeting.id}
+              decisions={meeting.decisions}
+            />
           </CardContent>
         </Card>
 
