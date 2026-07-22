@@ -1,6 +1,7 @@
 import { CalendarDays, Clock3 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { ActionItemsPanel } from "@/features/meetings/components/action-items-panel";
 import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
@@ -157,18 +158,18 @@ export function MeetingWorkspace({
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Action items</CardTitle>
+            <CardDescription>
+              Track follow-up work identified during the meeting.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted">
-              {meeting.actionItems.length > 0
-                ? `${meeting.actionItems.length} action item${
-                    meeting.actionItems.length === 1 ? "" : "s"
-                  }`
-                : "No action items yet."}
-            </p>
+            <ActionItemsPanel
+              meetingId={meeting.id}
+              actionItems={meeting.actionItems}
+            />
           </CardContent>
         </Card>
 
