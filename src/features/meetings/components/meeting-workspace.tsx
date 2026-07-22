@@ -6,6 +6,7 @@ import { DecisionsPanel } from "@/features/meetings/components/decisions-panel";
 import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
+import { QuestionsPanel } from "@/features/meetings/components/questions-panel";
 import {
   Card,
   CardContent,
@@ -192,13 +193,15 @@ export function MeetingWorkspace({
         <Card>
           <CardHeader>
             <CardTitle>Open questions</CardTitle>
+            <CardDescription>
+              Track unresolved topics and mark them resolved when answered.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted">
-              {meeting.questions.length > 0
-                ? `${meeting.questions.filter((question) => !question.isResolved).length} unresolved`
-                : "No questions yet."}
-            </p>
+            <QuestionsPanel
+              meetingId={meeting.id}
+              questions={meeting.questions}
+            />
           </CardContent>
         </Card>
       </div>
