@@ -88,6 +88,10 @@ function getStatusVariant(
 export function MeetingWorkspace({
   meeting,
 }: MeetingWorkspaceProps) {
+  const providerLabel =
+    process.env.AI_PROVIDER?.trim().toLowerCase() === "openai"
+      ? "OpenAI"
+      : "Local deterministic mock";
   const rawNotes = meeting.content?.rawNotes.trim() ?? "";
   const hasStructuredContent =
     Boolean(meeting.content?.summary.trim()) ||
@@ -158,6 +162,7 @@ export function MeetingWorkspace({
             meetingId={meeting.id}
             disabled={generationDisabled}
             disabledReason={generationDisabledReason}
+            providerLabel={providerLabel}
           />
         </CardContent>
       </Card>

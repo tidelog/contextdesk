@@ -3,16 +3,18 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import {
+  getOpenAIClient,
+  getOpenAIModel,
+} from "@/lib/ai/client";
+import { generateMockStructuredMeeting } from "@/lib/ai/mock-meeting-generator";
+import {
   parseStructuredMeetingOutput,
   structuredMeetingJsonSchema,
   type StructuredMeetingOutput,
 } from "@/lib/ai/meeting-output";
-import {
-  getOpenAIClient,
-  getOpenAIModel,
-} from "@/lib/ai/client";
+import { getAiProvider } from "@/lib/ai/provider";
 
-type MeetingGenerationResult = {
+export type MeetingGenerationResult = {
   output: StructuredMeetingOutput;
   model: string;
   providerRequestId: string;
@@ -28,7 +30,7 @@ function createSafetyIdentifier(userId: string): string {
     .slice(0, 64);
 }
 
-export async function generateStructuredMeeting(
+async function generateWithOpenAI(
   rawNotes: string,
   userId: string,
 ): Promise<MeetingGenerationResult> {
@@ -72,4 +74,18 @@ export async function generateStructuredMeeting(
     outputTokens: response.usage?.output_tokens ?? null,
     totalTokens: response.usage?.total_tokens ?? null,
   };
+}
+
+export async function generateStructuredMeeting(
+  rawNotes: string,
+  userId: string,
+  meetingId: string,
+): Promise<MeetingGenerationResult> {
+  const provider = getAiProvider();
+
+  if (provider === "mock") {
+    return generateMockStructuredMeeting(rawNotes, meetingId);
+  }
+
+  return generateWithOpenAI(rawNotes, userId);
 }

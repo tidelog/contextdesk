@@ -13,12 +13,14 @@ type GenerateMeetingFormProps = {
   meetingId: string;
   disabled: boolean;
   disabledReason?: string;
+  providerLabel: string;
 };
 
 export function GenerateMeetingForm({
   meetingId,
   disabled,
   disabledReason,
+  providerLabel,
 }: GenerateMeetingFormProps) {
   const [state, formAction, pending] = useActionState(
     generateMeetingStructureAction,
@@ -28,6 +30,10 @@ export function GenerateMeetingForm({
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="meetingId" value={meetingId} />
+
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">
+        Provider: {providerLabel}
+      </p>
 
       <Button
         type="submit"

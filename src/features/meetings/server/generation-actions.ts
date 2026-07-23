@@ -235,7 +235,9 @@ export async function generateMeetingStructureAction(
   }
 
   const configuredModel =
-    process.env.OPENAI_MODEL?.trim() || "unconfigured";
+    process.env.AI_PROVIDER?.trim().toLowerCase() === "openai"
+      ? process.env.OPENAI_MODEL?.trim() || "unconfigured"
+      : "contextdesk-mock-v1";
 
   const generation = await db.$transaction(async (transaction) => {
     await transaction.meeting.update({
@@ -267,6 +269,7 @@ export async function generateMeetingStructureAction(
     const generated = await generateStructuredMeeting(
       rawNotes,
       authenticatedUserId,
+      meeting.id,
     );
 
     await persistGeneratedMeeting(
