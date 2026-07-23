@@ -21,10 +21,6 @@ export type SignupActionState = {
   };
 };
 
-export const initialSignupActionState: SignupActionState = {
-  status: "idle",
-};
-
 export async function signupAction(
   _previousState: SignupActionState,
   formData: FormData,
@@ -91,7 +87,9 @@ export async function signupAction(
     throw error;
   }
 
-  return initialSignupActionState;
+  return {
+    status: "idle",
+  };
 }
 
 export type LoginActionState = {
@@ -101,10 +99,6 @@ export type LoginActionState = {
     email?: string[];
     password?: string[];
   };
-};
-
-export const initialLoginActionState: LoginActionState = {
-  status: "idle",
 };
 
 function getSafeRedirectPath(value: FormDataEntryValue | null): string {
@@ -161,5 +155,7 @@ export async function loginAction(
     throw error;
   }
 
-  return initialLoginActionState;
+  return {
+    status: "idle",
+  };
 }

@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  initialUpdateMeetingActionState,
   updateMeetingAction,
 } from "@/features/meetings/server/actions";
+
+const initialUpdateMeetingActionState = {
+  status: "idle" as const,
+};
 
 type EditMeetingFormProps = {
   meetingId: string;

@@ -6,8 +6,11 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   deleteMeetingAction,
-  initialDeleteMeetingActionState,
 } from "@/features/meetings/server/actions";
+
+const initialDeleteMeetingActionState = {
+  status: "idle" as const,
+};
 
 type DeleteMeetingFormProps = {
   meetingId: string;

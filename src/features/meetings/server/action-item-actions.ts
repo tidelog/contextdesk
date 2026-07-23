@@ -19,11 +19,6 @@ export type CreateActionItemActionState = {
   };
 };
 
-export const initialCreateActionItemActionState:
-  CreateActionItemActionState = {
-    status: "idle",
-  };
-
 export async function createActionItemAction(
   _previousState: CreateActionItemActionState,
   formData: FormData,

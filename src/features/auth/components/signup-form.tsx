@@ -6,9 +6,12 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  initialSignupActionState,
   signupAction,
 } from "@/features/auth/server/actions";
+
+const initialSignupActionState = {
+  status: "idle" as const,
+};
 
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) {

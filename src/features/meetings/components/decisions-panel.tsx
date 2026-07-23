@@ -8,8 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   createDecisionAction,
   deleteDecisionAction,
-  initialCreateDecisionActionState,
 } from "@/features/meetings/server/decision-actions";
+
+const initialCreateDecisionActionState = {
+  status: "idle" as const,
+};
 
 type Decision = {
   id: string;

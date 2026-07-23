@@ -9,9 +9,12 @@ import { Input } from "@/components/ui/input";
 import {
   createActionItemAction,
   deleteActionItemAction,
-  initialCreateActionItemActionState,
   toggleActionItemAction,
 } from "@/features/meetings/server/action-item-actions";
+
+const initialCreateActionItemActionState = {
+  status: "idle" as const,
+};
 
 type ActionItem = {
   id: string;

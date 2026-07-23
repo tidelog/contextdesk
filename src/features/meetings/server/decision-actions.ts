@@ -18,11 +18,6 @@ export type CreateDecisionActionState = {
   };
 };
 
-export const initialCreateDecisionActionState:
-  CreateDecisionActionState = {
-    status: "idle",
-  };
-
 export async function createDecisionAction(
   _previousState: CreateDecisionActionState,
   formData: FormData,

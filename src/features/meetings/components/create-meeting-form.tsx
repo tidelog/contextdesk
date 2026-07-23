@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createMeetingAction,
-  initialCreateMeetingActionState,
 } from "@/features/meetings/server/actions";
+
+const initialCreateMeetingActionState = {
+  status: "idle" as const,
+};
 
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) {

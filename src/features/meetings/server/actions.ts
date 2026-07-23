@@ -21,10 +21,6 @@ export type CreateMeetingActionState = {
   };
 };
 
-export const initialCreateMeetingActionState: CreateMeetingActionState = {
-  status: "idle",
-};
-
 export async function createMeetingAction(
   _previousState: CreateMeetingActionState,
   formData: FormData,
@@ -71,10 +67,6 @@ export type UpdateMeetingActionState = {
     title?: string[];
     rawNotes?: string[];
   };
-};
-
-export const initialUpdateMeetingActionState: UpdateMeetingActionState = {
-  status: "idle",
 };
 
 export async function updateMeetingAction(
@@ -161,11 +153,6 @@ export type UpdateMeetingDocumentActionState = {
   };
 };
 
-export const initialUpdateMeetingDocumentActionState:
-  UpdateMeetingDocumentActionState = {
-    status: "idle",
-  };
-
 export async function updateMeetingDocumentAction(
   _previousState: UpdateMeetingDocumentActionState,
   formData: FormData,
@@ -238,10 +225,6 @@ export async function updateMeetingDocumentAction(
 export type DeleteMeetingActionState = {
   status: "idle" | "error";
   message?: string;
-};
-
-export const initialDeleteMeetingActionState: DeleteMeetingActionState = {
-  status: "idle",
 };
 
 export async function deleteMeetingAction(

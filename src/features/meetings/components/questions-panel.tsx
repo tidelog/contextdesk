@@ -9,9 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   createQuestionAction,
   deleteQuestionAction,
-  initialCreateQuestionActionState,
   toggleQuestionResolvedAction,
 } from "@/features/meetings/server/question-actions";
+
+const initialCreateQuestionActionState = {
+  status: "idle" as const,
+};
 
 type Question = {
   id: string;

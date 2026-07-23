@@ -5,9 +5,12 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  initialUpdateMeetingDocumentActionState,
   updateMeetingDocumentAction,
 } from "@/features/meetings/server/actions";
+
+const initialUpdateMeetingDocumentActionState = {
+  status: "idle" as const,
+};
 
 type MeetingDocumentFormProps = {
   meetingId: string;

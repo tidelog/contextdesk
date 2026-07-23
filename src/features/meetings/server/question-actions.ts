@@ -18,11 +18,6 @@ export type CreateQuestionActionState = {
   };
 };
 
-export const initialCreateQuestionActionState:
-  CreateQuestionActionState = {
-    status: "idle",
-  };
-
 export async function createQuestionAction(
   _previousState: CreateQuestionActionState,
   formData: FormData,

@@ -6,9 +6,12 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  initialLoginActionState,
   loginAction,
 } from "@/features/auth/server/actions";
+
+const initialLoginActionState = {
+  status: "idle" as const,
+};
 
 type LoginFormProps = {
   redirectTo?: string;

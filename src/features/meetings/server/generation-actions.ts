@@ -16,11 +16,6 @@ export type GenerateMeetingStructureActionState = {
   message?: string;
 };
 
-export const initialGenerateMeetingStructureActionState:
-  GenerateMeetingStructureActionState = {
-    status: "idle",
-  };
-
 function getSafeGenerationErrorCode(error: unknown): string {
   if (!(error instanceof Error)) {
     return "UNKNOWN_ERROR";

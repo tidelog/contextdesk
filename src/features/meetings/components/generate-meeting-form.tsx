@@ -6,8 +6,11 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   generateMeetingStructureAction,
-  initialGenerateMeetingStructureActionState,
 } from "@/features/meetings/server/generation-actions";
+
+const initialGenerateMeetingStructureActionState = {
+  status: "idle" as const,
+};
 
 type GenerateMeetingFormProps = {
   meetingId: string;
