@@ -5,6 +5,7 @@ import { ActionItemsPanel } from "@/features/meetings/components/action-items-pa
 import { DecisionsPanel } from "@/features/meetings/components/decisions-panel";
 import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting-form";
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
+import { GenerateMeetingForm } from "@/features/meetings/components/generate-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
 import { QuestionsPanel } from "@/features/meetings/components/questions-panel";
 import {
@@ -88,6 +89,25 @@ export function MeetingWorkspace({
   meeting,
 }: MeetingWorkspaceProps) {
   const rawNotes = meeting.content?.rawNotes.trim() ?? "";
+  const hasStructuredContent =
+    Boolean(meeting.content?.summary.trim()) ||
+    Boolean(meeting.content?.editableContent.trim()) ||
+    meeting.actionItems.length > 0 ||
+    meeting.decisions.length > 0 ||
+    meeting.questions.length > 0;
+
+  const generationDisabled =
+    !rawNotes ||
+    hasStructuredContent ||
+    meeting.status === "PROCESSING";
+
+  const generationDisabledReason = !rawNotes
+    ? "Add source notes before generating."
+    : meeting.status === "PROCESSING"
+      ? "Generation is already in progress."
+      : hasStructuredContent
+        ? "This meeting already contains structured content."
+        : undefined;
 
   return (
     <div className="space-y-6">
@@ -122,6 +142,22 @@ export function MeetingWorkspace({
             meetingId={meeting.id}
             initialTitle={meeting.title}
             initialRawNotes={rawNotes}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>AI generation</CardTitle>
+          <CardDescription>
+            Create an initial summary, action items, decisions, and open questions from the source notes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <GenerateMeetingForm
+            meetingId={meeting.id}
+            disabled={generationDisabled}
+            disabledReason={generationDisabledReason}
           />
         </CardContent>
       </Card>
