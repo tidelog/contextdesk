@@ -67,6 +67,38 @@ describe("generateMockStructuredMeeting", () => {
     });
   });
 
+  it("does not classify confirmation tasks as questions", () => {
+    const result = generateMockStructuredMeeting(
+      [
+        "Sarah needs to confirm the onboarding checklist.",
+        "Who should join the first customer cohort?",
+        "The pricing decision is still unclear.",
+      ].join("\\n"),
+      "meeting_classification",
+    );
+
+    expect(result.output.actionItems).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          description:
+            "Sarah needs to confirm the onboarding checklist.",
+          owner: "Sarah",
+        }),
+      ]),
+    );
+
+    expect(result.output.unresolvedQuestions).not.toContain(
+      "Sarah needs to confirm the onboarding checklist.",
+    );
+
+    expect(result.output.unresolvedQuestions).toEqual(
+      expect.arrayContaining([
+        "Who should join the first customer cohort?",
+        "The pricing decision is still unclear.",
+      ]),
+    );
+  });
+
   it("returns token metadata", () => {
     const result = generateMockStructuredMeeting(
       "The team agreed to continue.",

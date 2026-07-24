@@ -22,11 +22,12 @@ const actionPatterns = [
 
 const questionPatterns = [
   /\?$/,
-  /\b(?:question|unclear|unknown|confirm|clarify|whether)\b/i,
+  /\b(?:question|unclear|unknown|clarify|whether)\b/i,
 ];
 
 function splitNotes(rawNotes: string): string[] {
   return rawNotes
+    .replace(/\\n/g, "\n")
     .split(/\r?\n|(?<=[.!?])\s+/)
     .map((value) => value.trim())
     .filter(Boolean)

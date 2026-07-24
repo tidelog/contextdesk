@@ -31,14 +31,42 @@ const navigation = [
   },
 ] as const;
 
-export function Sidebar() {
+type SidebarProps = {
+  user: {
+    name: string;
+    workspaceLabel: string;
+  };
+  recentMeetings: Array<{
+    id: string;
+    title: string;
+  }>;
+};
+
+function getInitials(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+
+  return initials || "U";
+}
+
+export function Sidebar({
+  user,
+  recentMeetings,
+}: SidebarProps) {
   const pathname = usePathname();
 
   return (
     <aside className="hidden h-screen w-64 shrink-0 border-r border-border bg-[#f2f2ef] lg:flex lg:flex-col">
       <div className="flex h-16 items-center gap-3 px-5">
         <LogoMark />
-        <span className="text-sm font-semibold tracking-tight">ContextDesk</span>
+        <span className="text-sm font-semibold tracking-tight">
+          ContextDesk
+        </span>
       </div>
 
       <div className="px-3">
@@ -56,7 +84,8 @@ export function Sidebar() {
             const Icon = item.icon;
             const active =
               pathname === item.href ||
-              (item.href === "/dashboard" && pathname.startsWith("/meetings/"));
+              (item.href === "/dashboard" &&
+                pathname.startsWith("/meetings/"));
 
             return (
               <Link
@@ -77,29 +106,48 @@ export function Sidebar() {
         </div>
       </nav>
 
-      <div className="mt-8 px-5">
+      <div className="mt-8 min-h-0 px-5">
         <p className="text-[11px] font-medium tracking-wide text-muted uppercase">
           Recent
         </p>
-        <div className="mt-3 flex items-center gap-2 text-sm text-muted">
-          <FileText className="size-4" />
-          No meetings yet
-        </div>
+
+        {recentMeetings.length > 0 ? (
+          <div className="mt-3 space-y-1">
+            {recentMeetings.map((meeting) => (
+              <Link
+                key={meeting.id}
+                href={`/meetings/${meeting.id}`}
+                className="flex items-center gap-2 rounded-md px-1 py-1.5 text-sm text-muted-strong transition hover:bg-black/[0.04] hover:text-foreground"
+              >
+                <FileText
+                  aria-hidden="true"
+                  className="size-4 shrink-0"
+                />
+                <span className="truncate">{meeting.title}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted">
+            <FileText aria-hidden="true" className="size-4" />
+            No meetings yet
+          </div>
+        )}
       </div>
 
       <div className="mt-auto border-t border-border p-3">
-        <button
-          type="button"
-          className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-black/[0.04]"
-        >
+        <div className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left">
           <div className="flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface text-xs font-semibold">
-            ER
+            {getInitials(user.name)}
           </div>
+
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">Elias Redouani</p>
-            <p className="truncate text-xs text-muted">Personal workspace</p>
+            <p className="truncate text-sm font-medium">{user.name}</p>
+            <p className="truncate text-xs text-muted">
+              {user.workspaceLabel}
+            </p>
           </div>
-        </button>
+        </div>
       </div>
     </aside>
   );
