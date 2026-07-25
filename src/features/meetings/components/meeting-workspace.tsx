@@ -8,6 +8,7 @@ import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-for
 import { GenerateMeetingForm } from "@/features/meetings/components/generate-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
 import { MeetingChatPanel } from "@/features/meetings/components/meeting-chat-panel";
+import { MeetingSharingPanel } from "@/features/meetings/components/meeting-sharing-panel";
 import { QuestionsPanel } from "@/features/meetings/components/questions-panel";
 import {
   Card,
@@ -55,6 +56,11 @@ type MeetingWorkspaceProps = {
       role: "USER" | "ASSISTANT" | "SYSTEM";
       content: string;
       createdAt: Date;
+    }>;
+    shareLinks: Array<{
+      id: string;
+      createdAt: Date;
+      expiresAt: Date | null;
     }>;
   };
 };
@@ -187,6 +193,24 @@ export function MeetingWorkspace({
             initialSummary={meeting.content?.summary ?? ""}
             initialEditableContent={
               meeting.content?.editableContent ?? ""
+            }
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Public sharing</CardTitle>
+          <CardDescription>
+            Share a secure read-only version without exposing source notes or private chat.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MeetingSharingPanel
+            meetingId={meeting.id}
+            hasActiveShareLink={meeting.shareLinks.length > 0}
+            activeShareCreatedAt={
+              meeting.shareLinks[0]?.createdAt ?? null
             }
           />
         </CardContent>

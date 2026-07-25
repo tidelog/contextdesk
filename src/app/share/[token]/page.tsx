@@ -1,5 +1,8 @@
+import { notFound } from "next/navigation";
+
 import { PageShell } from "@/components/layout/page-shell";
-import { EmptyState } from "@/components/ui/empty-state";
+import { PublicMeetingDocument } from "@/features/meetings/components/public-meeting-document";
+import { findPublicMeetingByShareToken } from "@/features/meetings/server/repository";
 
 type SharedMeetingPageProps = {
   params: Promise<{
@@ -12,15 +15,22 @@ export default async function SharedMeetingPage({
 }: SharedMeetingPageProps) {
   const { token } = await params;
 
+  if (!token || token.length > 200) {
+    notFound();
+  }
+
+  const meeting = await findPublicMeetingByShareToken(token);
+
+  if (!meeting) {
+    notFound();
+  }
+
   return (
     <PageShell
-      title="Shared meeting"
-      description={`Read-only share reference: ${token}`}
+      title={meeting.title}
+      description="Public read-only meeting record"
     >
-      <EmptyState
-        title="Public read-only document"
-        description="Only explicitly shared meeting content will be rendered on this route."
-      />
+      <PublicMeetingDocument meeting={meeting} />
     </PageShell>
   );
 }
