@@ -84,6 +84,18 @@ export async function findMeetingForUser(
           position: true,
         },
       },
+      chatMessages: {
+        orderBy: {
+          createdAt: "asc",
+        },
+        take: 100,
+        select: {
+          id: true,
+          role: true,
+          content: true,
+          createdAt: true,
+        },
+      },
     },
   });
 }

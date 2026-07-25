@@ -7,6 +7,7 @@ import { DeleteMeetingForm } from "@/features/meetings/components/delete-meeting
 import { EditMeetingForm } from "@/features/meetings/components/edit-meeting-form";
 import { GenerateMeetingForm } from "@/features/meetings/components/generate-meeting-form";
 import { MeetingDocumentForm } from "@/features/meetings/components/meeting-document-form";
+import { MeetingChatPanel } from "@/features/meetings/components/meeting-chat-panel";
 import { QuestionsPanel } from "@/features/meetings/components/questions-panel";
 import {
   Card,
@@ -48,6 +49,12 @@ type MeetingWorkspaceProps = {
       content: string;
       isResolved: boolean;
       position: number;
+    }>;
+    chatMessages: Array<{
+      id: string;
+      role: "USER" | "ASSISTANT" | "SYSTEM";
+      content: string;
+      createdAt: Date;
     }>;
   };
 };
@@ -181,6 +188,22 @@ export function MeetingWorkspace({
             initialEditableContent={
               meeting.content?.editableContent ?? ""
             }
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Ask ContextDesk</CardTitle>
+          <CardDescription>
+            Ask factual questions using only this meeting’s recorded context.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MeetingChatPanel
+            meetingId={meeting.id}
+            messages={meeting.chatMessages}
+            providerLabel={providerLabel}
           />
         </CardContent>
       </Card>
