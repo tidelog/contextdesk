@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { auth } from "@/auth";
 import { ApplicationShell } from "@/components/layout/application-shell";
 import { listMeetingsForUser } from "@/features/meetings/server/repository";
+import { findWorkspaceIdentityForUser } from "@/features/settings/server/repository";
 
 type AppLayoutProps = {
   children: ReactNode;
@@ -18,8 +19,14 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const meetings = await listMeetingsForUser(session.user.id);
+  const [meetings, identity] = await Promise.all([
+    listMeetingsForUser(session.user.id),
+    findWorkspaceIdentityForUser(session.user.id),
+  ]);
+
   const userName =
+    identity?.name?.trim() ||
+    identity?.email?.trim() ||
     session.user.name?.trim() ||
     session.user.email?.trim() ||
     "ContextDesk user";
