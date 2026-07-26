@@ -159,3 +159,11 @@ export async function loginAction(
     status: "idle",
   };
 }
+
+export async function logoutAction(): Promise<void> {
+  const { signOut } = await import("@/auth");
+
+  await signOut({
+    redirectTo: "/login",
+  });
+}

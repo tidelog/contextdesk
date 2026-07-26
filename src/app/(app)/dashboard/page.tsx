@@ -1,25 +1,54 @@
-import { FileText, Plus } from "lucide-react";
+import { FileSearch, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MeetingList } from "@/features/meetings/components/meeting-list";
+import { normalizeMeetingSearchQuery } from "@/features/meetings/schemas/search";
 import { listMeetingsForUser } from "@/features/meetings/server/repository";
 import { getAuthenticatedUserId } from "@/lib/auth/session";
 
-export default async function DashboardPage() {
+type DashboardPageProps = {
+  searchParams: Promise<{
+    q?: string | string[];
+  }>;
+};
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
   const authenticatedUserId = await getAuthenticatedUserId();
-  const meetings = await listMeetingsForUser(authenticatedUserId);
+  const resolvedSearchParams = await searchParams;
+  const searchQuery = normalizeMeetingSearchQuery(
+    resolvedSearchParams.q,
+  );
+
+  const meetings = await listMeetingsForUser(
+    authenticatedUserId,
+    searchQuery,
+  );
 
   return (
     <PageShell
-      title="Dashboard"
-      description="Review recent meetings and continue unfinished work."
+      title={searchQuery ? "Search results" : "Dashboard"}
+      description={
+        searchQuery
+          ? `Meetings matching “${searchQuery}”.`
+          : "Review recent meetings and continue unfinished work."
+      }
     >
       {meetings.length > 0 ? (
         <div className="space-y-6">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {searchQuery ? (
+              <Button asChild variant="secondary">
+                <Link href="/dashboard">Clear search</Link>
+              </Button>
+            ) : (
+              <div />
+            )}
+
             <Button asChild>
               <Link href="/meetings/new">
                 <Plus aria-hidden="true" />
@@ -30,6 +59,12 @@ export default async function DashboardPage() {
 
           <MeetingList meetings={meetings} />
         </div>
+      ) : searchQuery ? (
+        <EmptyState
+          icon={FileSearch}
+          title="No matching meetings"
+          description={`No meeting title or source notes matched “${searchQuery}”.`}
+        />
       ) : (
         <EmptyState
           icon={FileText}

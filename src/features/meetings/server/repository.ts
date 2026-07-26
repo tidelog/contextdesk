@@ -2,10 +2,37 @@ import "server-only";
 
 import { db } from "@/lib/db";
 
-export async function listMeetingsForUser(userId: string) {
+export async function listMeetingsForUser(
+  userId: string,
+  searchQuery = "",
+) {
+  const normalizedQuery = searchQuery.trim();
+
   return db.meeting.findMany({
     where: {
       userId,
+      ...(normalizedQuery
+        ? {
+            OR: [
+              {
+                title: {
+                  contains: normalizedQuery,
+                  mode: "insensitive",
+                },
+              },
+              {
+                content: {
+                  is: {
+                    rawNotes: {
+                      contains: normalizedQuery,
+                      mode: "insensitive",
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
     },
     orderBy: {
       updatedAt: "desc",
