@@ -17,7 +17,6 @@ type PublicMeetingDocumentProps = {
     updatedAt: Date;
     content: {
       summary: string;
-      editableContent: string;
     } | null;
     actionItems: Array<{
       id: string;
@@ -68,8 +67,6 @@ export function PublicMeetingDocument({
   meeting,
 }: PublicMeetingDocumentProps) {
   const summary = meeting.content?.summary.trim() ?? "";
-  const document =
-    meeting.content?.editableContent.trim() ?? "";
 
   return (
     <div className="space-y-6">
@@ -105,19 +102,6 @@ export function PublicMeetingDocument({
           </p>
         </CardContent>
       </Card>
-
-      {document ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Meeting document</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="whitespace-pre-wrap text-sm leading-7">
-              {document}
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

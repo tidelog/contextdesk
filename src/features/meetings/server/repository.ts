@@ -161,7 +161,6 @@ export async function findPublicMeetingByShareToken(
             content: {
               select: {
                 summary: true,
-                editableContent: true,
               },
             },
             actionItems: {
