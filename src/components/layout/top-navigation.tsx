@@ -88,14 +88,14 @@ export function TopNavigation() {
 
               <DropdownMenuSeparator />
 
-              <form action={logoutAction}>
-                <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild>
+                <form action={logoutAction}>
                   <button type="submit" className="w-full">
                     <LogOut aria-hidden="true" />
                     Sign out
                   </button>
-                </DropdownMenuItem>
-              </form>
+                </form>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

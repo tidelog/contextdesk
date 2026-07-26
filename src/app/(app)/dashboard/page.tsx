@@ -60,11 +60,19 @@ export default async function DashboardPage({
           <MeetingList meetings={meetings} />
         </div>
       ) : searchQuery ? (
-        <EmptyState
-          icon={FileSearch}
-          title="No matching meetings"
-          description={`No meeting title or source notes matched “${searchQuery}”.`}
-        />
+        <div className="space-y-6">
+          <div>
+            <Button asChild variant="secondary">
+              <Link href="/dashboard">Clear search</Link>
+            </Button>
+          </div>
+
+          <EmptyState
+            icon={FileSearch}
+            title="No matching meetings"
+            description={`No meeting title or source notes matched “${searchQuery}”.`}
+          />
+        </div>
       ) : (
         <EmptyState
           icon={FileText}

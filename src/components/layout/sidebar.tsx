@@ -3,6 +3,7 @@
 import {
   FileText,
   LayoutDashboard,
+  LogOut,
   Plus,
   Settings,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import { usePathname } from "next/navigation";
 
 import { LogoMark } from "@/components/layout/logo-mark";
 import { Button } from "@/components/ui/button";
+import { logoutAction } from "@/features/auth/server/actions";
 import { cn } from "@/lib/utils";
 
 const navigation = [
@@ -148,6 +150,17 @@ export function Sidebar({
             </p>
           </div>
         </div>
+
+        <form action={logoutAction} className="mt-1">
+          <Button
+            type="submit"
+            variant="ghost"
+            className="w-full justify-start"
+          >
+            <LogOut aria-hidden="true" />
+            Sign out
+          </Button>
+        </form>
       </div>
     </aside>
   );
