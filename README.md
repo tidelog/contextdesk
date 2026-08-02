@@ -1,62 +1,115 @@
 <div align="center">
 
-<!-- Replace with the final ContextDesk logo -->
-<img src="https://placehold.co/120x120/171717/FFFFFF?text=C" alt="ContextDesk logo placeholder" width="96" height="96" />
-
 # ContextDesk
 
 **Turn rough meeting notes into structured, editable, and shareable context.**
 
-[Architecture](docs/architecture.md) · [Database](docs/database.md) · [Roadmap](#roadmap) · [Local setup](#local-setup)
+[Live application](https://contextdesk.vercel.app) ·
+[Architecture](docs/architecture.md) ·
+[Database](docs/database.md) ·
+[Local setup](#local-setup)
 
 </div>
 
 ---
 
-## Why ContextDesk
+## Overview
 
-Meeting notes often become fragmented documents that are difficult to review, update, and share.
+ContextDesk is a production-deployed meeting workspace that turns rough notes into a structured working record.
 
-ContextDesk is designed as a focused workspace where raw notes can become a structured meeting record containing a summary, decisions, action items, unresolved questions, contextual chat, and a controlled public view.
+Each private meeting workspace can contain:
 
-The repository currently focuses on the production foundation required to support that workflow securely.
+- source meeting notes
+- an AI-generated summary
+- decisions
+- action items
+- unresolved questions
+- an editable meeting document
+- contextual meeting chat
+- a secure read-only public share page
 
-## Screenshots
+The application is deployed on Vercel and uses managed PostgreSQL through Neon.
 
-<!-- Replace these placeholders with real screenshots before the first deployed release. -->
+## Live application
 
-| Landing page | Meeting workspace |
-| --- | --- |
-| ![Landing page placeholder](https://placehold.co/1200x720/F4F4F2/171717?text=Landing+page+screenshot) | ![Meeting workspace placeholder](https://placehold.co/1200x720/F4F4F2/171717?text=Meeting+workspace+screenshot) |
+Production deployment:
 
-## Implemented
+```text
+https://contextdesk.vercel.app
+```
 
-- Responsive landing page and authenticated application shell
-- Reusable Tailwind CSS and Radix UI component system
+The production health endpoint is available at:
+
+```text
+https://contextdesk.vercel.app/api/health
+```
+
+The health route verifies that the application can reach its PostgreSQL database and returns a non-cached JSON response.
+
+## Implemented features
+
+### Authentication and accounts
+
 - Email and password registration
 - Auth.js Credentials authentication
 - Argon2id password hashing
-- JWT session handling
-- Protected dashboard, meeting, and settings routes
+- JWT-backed sessions
+- Protected application routes
 - Safe internal redirect validation
+- Profile settings
+- Sign-out workflow
 - Session-derived user identity
-- Meeting ownership authorization helpers
-- PostgreSQL schema with Prisma migrations
-- Development seed data
-- Zod validation at authentication boundaries
-- Vitest coverage for validation, passwords, and authorization
 
-## Roadmap
+### Meeting management
 
-- [ ] Meeting creation, listing, editing, and deletion
-- [ ] Structured AI output for summaries, decisions, actions, and questions
-- [ ] Editable meeting document with autosave
-- [ ] Meeting-aware contextual chat
-- [ ] Secure public share-link creation and revocation
-- [ ] Dashboard search, filtering, and pagination
-- [ ] Playwright end-to-end authentication coverage
-- [ ] GitHub Actions continuous integration
-- [ ] Production deployment and observability
+- Create private meeting workspaces
+- List and search meetings
+- Edit meeting titles and source notes
+- Delete meetings
+- Track meeting status
+- Edit the structured meeting document
+- Manage action items
+- Manage decisions
+- Manage unresolved questions
+
+### AI workflows
+
+- Structured meeting generation
+- Deterministic mock provider for local development and testing
+- Optional OpenAI Responses API integration
+- Strict structured-output validation with Zod and JSON Schema
+- Meeting-aware contextual chat
+- Token and latency metadata recording
+- Provider failure handling
+- Protection against accidental regeneration over edited content
+
+### Public sharing
+
+- Cryptographically secure public share tokens
+- SHA-256 token hashing before persistence
+- Read-only public meeting pages
+- Source notes excluded from public responses
+- Private chat excluded from public responses
+- Share-link replacement
+- Share-link revocation
+
+### Production engineering
+
+- Vercel deployment
+- Neon PostgreSQL database
+- Prisma migrations
+- Database health endpoint
+- Content Security Policy
+- Clickjacking protection
+- MIME sniffing protection
+- Referrer policy
+- Permissions policy
+- Cross-origin isolation headers
+- Hidden framework identification header
+- Strict server environment validation
+- Continuous integration with GitHub Actions
+- Unit and end-to-end testing
+- Production dependency auditing
 
 ## Architecture
 
@@ -65,7 +118,8 @@ ContextDesk uses the Next.js App Router with React Server Components by default.
 ```text
 Browser
   │
-  ├── Public and authentication routes
+  ├── Public routes
+  ├── Authentication routes
   └── Protected application routes
           │
           ▼
@@ -73,18 +127,19 @@ Browser
           │
           ├── Server Components
           ├── Server Actions
+          ├── Route Handlers
           ├── Auth.js
-          └── Route handlers
+          └── Security proxy
                   │
                   ▼
-             Service boundary
+           Application services
                   │
           ┌───────┴────────┐
           ▼                ▼
-      Prisma ORM        OpenAI SDK
-          │
-          ▼
-      PostgreSQL
+      Prisma ORM        AI provider
+          │                │
+          ▼                ├── Deterministic mock
+      PostgreSQL           └── OpenAI Responses API
 ```
 
 Project structure:
@@ -104,23 +159,24 @@ src/
 │   ├── auth/
 │   ├── dashboard/
 │   ├── meetings/
-│   ├── settings/
-│   └── sharing/
+│   └── settings/
 ├── lib/
+│   ├── ai/
 │   ├── auth/
 │   ├── db/
 │   ├── env/
-│   ├── http/
 │   ├── security/
 │   └── validation/
 └── types/
 ```
 
-Database access remains server-only. Authenticated user IDs are derived from verified sessions rather than submitted form data. Meeting queries are designed to include both the meeting identifier and authenticated owner identifier.
+Database access remains server-only. Authenticated user IDs are derived from verified sessions rather than submitted form data.
 
-See [`docs/architecture.md`](docs/architecture.md) for the detailed application boundaries.
+Meeting reads and mutations are scoped to both the meeting identifier and authenticated owner.
 
-## Stack
+See `docs/architecture.md` for additional implementation details.
+
+## Technology stack
 
 | Layer | Technology |
 | --- | --- |
@@ -129,16 +185,18 @@ See [`docs/architecture.md`](docs/architecture.md) for the detailed application 
 | Authentication | Auth.js, Argon2id |
 | Validation | Zod |
 | Database | PostgreSQL, Prisma |
-| AI integration | OpenAI SDK |
-| Unit testing | Vitest, Testing Library |
+| Database hosting | Neon |
+| AI integration | OpenAI Responses API |
+| Unit testing | Vitest |
 | End-to-end testing | Playwright |
-| Deployment target | Vercel |
+| Continuous integration | GitHub Actions |
+| Deployment | Vercel |
 
 ## Local setup
 
-Requirements:
+### Requirements
 
-- Node.js
+- Node.js 24
 - npm
 - PostgreSQL 17 or compatible
 
@@ -154,39 +212,45 @@ Create the local environment file:
 cp .env.example .env
 ```
 
-Apply migrations:
-
-```bash
-npx prisma migrate dev
-```
-
 Generate the Prisma client:
 
 ```bash
 npx prisma generate
 ```
 
-Seed development data:
+Apply development migrations:
+
+```bash
+npx prisma migrate dev
+```
+
+Optionally seed development data:
 
 ```bash
 npm run db:seed
 ```
 
-Start the application:
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open:
+
+```text
+http://localhost:3000
+```
 
 ## Environment variables
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `AUTH_SECRET` | Yes | Auth.js session encryption secret |
-| `OPENAI_API_KEY` | Later | Required when AI features are enabled |
+| `AUTH_SECRET` | Yes | Auth.js signing and session secret |
+| `AI_PROVIDER` | No | `mock` or `openai`; defaults to `mock` |
+| `OPENAI_API_KEY` | OpenAI mode | OpenAI API credential |
+| `OPENAI_MODEL` | OpenAI mode | Model used for generation and chat |
 
 Generate a secure authentication secret:
 
@@ -194,80 +258,100 @@ Generate a secure authentication secret:
 openssl rand -base64 32
 ```
 
-Real environment files are excluded from Git. `.env.example` contains placeholders only.
-
 ## Testing
 
-Run unit tests:
-
 ```bash
-npm test
-```
-
-Run TypeScript validation:
-
-```bash
+npx prisma validate
 npx tsc --noEmit
-```
-
-Run ESLint:
-
-```bash
 npm run lint
-```
-
-Create a production build:
-
-```bash
+npm test
+npm run test:e2e
 npm run build
+npm audit
+npm audit --omit=dev
 ```
 
-The current unit suite covers:
+The automated test suite covers:
 
-- email normalization and credential validation
-- password length and confirmation rules
-- Argon2id hashing and verification
-- malformed password hash handling
-- authenticated user ID extraction
-- unauthenticated authorization failures
+- Authentication and account lifecycle
+- Protected-route redirects
+- Profile updates
+- Meeting creation and deletion
+- Structured meeting generation
+- Contextual meeting chat
+- Secure public sharing
+- Public/private content boundaries
+- Share-link revocation
+- Validation and authorization
+- Environment configuration
+- Password hashing and verification
+
+## Continuous integration
+
+GitHub Actions runs two jobs:
+
+- Quality
+  - Prisma validation
+  - TypeScript
+  - ESLint
+  - Unit tests
+  - Production build
+  - Dependency audit
+
+- End-to-end
+  - PostgreSQL service
+  - Migrations
+  - Playwright
+  - Authentication workflow
+  - Complete meeting workflow
+  - Playwright report upload
 
 ## Deployment
 
-ContextDesk is structured for Vercel with a managed PostgreSQL database.
+ContextDesk is deployed on Vercel with a managed Neon PostgreSQL database.
 
-A production release requires:
+Production releases require:
 
 1. Production environment variables
-2. A reachable PostgreSQL database
+2. PostgreSQL connectivity
 3. Committed Prisma migrations
-4. `prisma migrate deploy` during the release process
-5. Successful typecheck, lint, tests, and production build
+4. `prisma migrate deploy`
+5. Passing typecheck
+6. Passing lint
+7. Passing unit tests
+8. Passing end-to-end tests
+9. Passing production build
+10. Successful GitHub Actions run
 
-Development migrations should not run automatically inside the production application process.
+## Security
 
-## Security principles
+- Argon2id password hashing
+- Session-derived authorization
+- Safe redirect validation
+- Server-only database access
+- SHA-256 hashed public share tokens
+- Source notes excluded from public pages
+- Private chat excluded from public pages
+- Strict Zod validation
+- Strict OpenAI structured outputs
+- CSP
+- X-Frame-Options
+- Referrer-Policy
+- Permissions-Policy
+- Cross-Origin-Opener-Policy
+- Cross-Origin-Resource-Policy
 
-- Passwords are hashed with Argon2id.
-- Login failures do not reveal whether an email exists.
-- Authenticated user identity comes from the verified session.
-- User-supplied user IDs are never trusted.
-- Protected routes are enforced at proxy and server-layout boundaries.
-- Meeting access must be scoped to the authenticated owner.
-- Redirects are limited to safe internal paths.
-- Prisma and secrets remain server-only.
-- Public share tokens are designed to be stored as hashes.
-- Inputs are validated with Zod before business logic executes.
+## Release status
 
-## Project philosophy
+ContextDesk is production deployed with:
 
-- Prefer explicit server boundaries.
-- Keep authorization close to data access.
-- Use strong typing across application layers.
-- Build in small, independently verifiable increments.
-- Keep commits focused and reviewable.
-- Treat security and testing as product features.
-- Document implemented behavior without presenting roadmap work as complete.
+- Complete CI pipeline
+- Production health endpoint
+- Security hardening
+- Full unit test suite
+- End-to-end workflow coverage
+- Automated production builds
 
 ## License
 
-[MIT](LICENSE)
+MIT
